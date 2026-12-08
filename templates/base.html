@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{% block title %}Frango Assado do Vladimir{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #f7f4ef;
+      --cor-brasa: #b91c1c;
+      --cor-brasa-escura: #7f1d1d;
+      --cor-ouro: #d97706;
+      --cor-sucesso: #15803d;
+    }
+    body {
+      background-color: var(--bg-app);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding-bottom: 84px;
+      color: #1f2937;
+    }
+    .topo-brasa {
+      background: linear-gradient(135deg, var(--cor-brasa-escura), var(--cor-brasa));
+      color: #fff;
+      padding: 14px 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.12);
+    }
+    .card-app {
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.06);
+      background: #fff;
+    }
+    .btn-touch {
+      min-height: 50px;
+      font-weight: 700;
+      border-radius: 12px;
+    }
+    .barra-inferior {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #e5e7eb;
+      box-shadow: 0 -2px 12px rgba(0,0,0,.08);
+      z-index: 1030;
+      padding: 6px 8px;
+    }
+    .barra-inferior a {
+      text-decoration: none;
+      color: #4b5563;
+      font-size: 0.78rem;
+      font-weight: 600;
+      flex: 1;
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 10px;
+    }
+    .barra-inferior a.ativo {
+      background: #fef2f2;
+      color: var(--cor-brasa);
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  <header class="topo-brasa">
+    <div class="container-fluid" style="max-width: 540px;">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h1 class="h5 mb-0 fw-bold">🍗 Frango Assado do Vladimir</h1>
+          <small class="opacity-90">{% block subtitulo %}Todo domingo na máquina de frango • (31) 99785-2075{% endblock %}</small>
+        </div>
+        {% if session.get("vladimir_logado") %}
+          <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-light rounded-pill px-3">Sair</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-sm btn-light text-danger fw-bold rounded-pill px-3">Caixa</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="container-fluid mt-3" style="max-width: 540px;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for categoria, msg in messages %}
+          <div class="alert alert-{{ categoria }} alert-dismissible fade show rounded-3 fw-semibold" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <nav class="barra-inferior">
+    <div class="container-fluid d-flex justify-content-around align-items-center px-0" style="max-width: 540px;">
+      <a href="{{ url_for('cardapio') }}" class="{% if request.endpoint == 'cardapio' %}ativo{% endif %}">
+        📋 Cardápio
+      </a>
+      <a href="{{ url_for('caixa') }}" class="{% if request.endpoint == 'caixa' %}ativo{% endif %}">
+        💰 Caixa & Troco
+      </a>
+      <a href="{{ url_for('gerenciar_produtos') }}" class="{% if request.endpoint == 'gerenciar_produtos' %}ativo{% endif %}">
+        🍖 Produtos
+      </a>
+    </div>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

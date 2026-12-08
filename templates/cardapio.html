@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}Cardápio — Frango Assado do Vladimir{% endblock %}
+
+{% block content %}
+  <div class="card card-app p-3 mb-3 border-start border-4 border-warning">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <div class="fw-bold">🍗 Garanta o seu de domingo!</div>
+        <small class="text-muted">Escolha os itens e envie direto no WhatsApp do Vladimir.</small>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="copiarDivulgacao()">
+        📢 Divulgar
+      </button>
+    </div>
+  </div>
+
+  <div id="lista-produtos" class="d-flex flex-column gap-3">
+    {% for p in produtos %}
+      <div class="card card-app p-3 {% if not p.disponivel %}opacity-75{% endif %}">
+        <div class="d-flex gap-3 align-items-center">
+          {% if p.foto %}
+            <img src="{{ url_for('static', filename=p.foto) }}" alt="{{ p.nome }}"
+                 style="width: 84px; height: 84px; object-fit: cover; border-radius: 12px; flex-shrink: 0;">
+          {% else %}
+            <div class="d-flex align-items-center justify-content-center bg-light rounded-3 text-danger fw-bold"
+                 style="width: 84px; height: 84px; flex-shrink: 0; font-size: 1.6rem;">
+              🍗
+            </div>
+          {% endif %}
+
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <h2 class="h6 fw-bold mb-1">{{ p.nome }}</h2>
+              {% if not p.disponivel %}
+                <span class="badge bg-danger">Esgotado</span>
+              {% endif %}
+            </div>
+            {% if p.descricao %}
+              <p class="text-muted small mb-2">{{ p.descricao }}</p>
+            {% endif %}
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="fs-5 fw-bold text-success">
+                R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}
+              </span>
+
+              {% if p.disponivel %}
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="btn btn-outline-danger btn-sm fw-bold px-3 py-2 rounded-3"
+                          onclick="alterarQtd({{ p.id }}, -1)">-</button>
+                  <span id="qtd-{{ p.id }}" class="fw-bold fs-6 px-1" style="min-width: 20px; text-align: center;">0</span>
+                  <button type="button" class="btn btn-danger btn-sm fw-bold px-3 py-2 rounded-3"
+                          onclick="alterarQtd({{ p.id }}, 1)">+</button>
+                </div>
+              {% else %}
+                <small class="text-danger fw-semibold">Acabou hoje</small>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="card card-app p-3 mt-3">
+    <h3 class="h6 fw-bold mb-3">📝 Dados da sua encomenda</h3>
+
+    <div class="mb-2">
+      <label class="form-label small fw-semibold mb-1">Seu nome</label>
+      <input type="text" id="cliente-nome" class="form-control form-control-lg" placeholder="Ex.: Carlos">
+    </div>
+
+    <div class="mb-2">
+      <label class="form-label small fw-semibold mb-1">Retirada ou Entrega?</label>
+      <select id="tipo-entrega" class="form-select form-select-lg" onchange="toggleEndereco()">
+        <option value="Retirar no local">Retirar no local</option>
+        <option value="Entrega">Entrega</option>
+      </select>
+    </div>
+
+    <div class="mb-2 d-none" id="campo-endereco">
+      <label class="form-label small fw-semibold mb-1">Endereço para entrega</label>
+      <input type="text" id="cliente-endereco" class="form-control form-control-lg" placeholder="Rua, número e bairro">
+    </div>
+
+    <div class="mb-2">
+      <label class="form-label small fw-semibold mb-1">Horário preferido</label>
+      <select id="horario-retirada" class="form-select form-select-lg">
+        <option value="10h30 às 11h">10h30 às 11h</option>
+        <option value="11h às 11h30">11h às 11h30</option>
+        <option value="11h30 às 12h" selected>11h30 às 12h</option>
+        <option value="12h às 12h30">12h às 12h30</option>
+        <option value="12h30 às 13h">12h30 às 13h</option>
+      </select>
+    </div>
+
+    <div class="mb-2">
+      <label class="form-label small fw-semibold mb-1">Forma de pagamento</label>
+      <select id="forma-pagamento" class="form-select form-select-lg">
+        <option value="Pix">Pix</option>
+        <option value="Dinheiro">Dinheiro</option>
+        <option value="Cartão">Cartão</option>
+      </select>
+    </div>
+
+    <div class="mb-1">
+      <label class="form-label small fw-semibold mb-1">Observação (opcional)</label>
+      <input type="text" id="observacao" class="form-control" placeholder="Ex.: Bem assado, troco pra R$ 100...">
+    </div>
+  </div>
+
+  <div id="alerta-pedido-enviado" class="alert alert-success fw-bold mt-3 mb-0 d-none rounded-3" role="alert">
+    ✅ Pedido enviado! Se o WhatsApp não abriu sozinho, toque novamente no botão.
+  </div>
+
+  <div class="card card-app p-3 mt-3 bg-dark text-white">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="fw-semibold">Total estimado:</span>
+      <span id="total-pedido" class="fs-4 fw-bold text-warning">R$ 0,00</span>
+    </div>
+    <button type="button" id="btn-enviar-whatsapp" class="btn btn-success btn-touch w-100" onclick="enviarWhatsApp()">
+      📲 Enviar Pedido no WhatsApp
+    </button>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const PRODUTOS = [
+    {% for p in produtos %}
+      { id: {{ p.id }}, nome: "{{ p.nome|e }}", preco: {{ p.preco }}, disponivel: {{ 'true' if p.disponivel else 'false' }} },
+    {% endfor %}
+  ];
+  const carrinho = {};
+  const WHATSAPP = "{{ whatsapp }}";
+
+  function formatBRL(valor) {
+    return "R$ " + Number(valor || 0).toFixed(2).replace(".", ",");
+  }
+
+  function alterarQtd(id, delta) {
+    const atual = carrinho[id] || 0;
+    const novo = Math.max(0, atual + delta);
+    carrinho[id] = novo;
+    document.getElementById("qtd-" + id).textContent = novo;
+    atualizarTotal();
+  }
+
+  function atualizarTotal() {
+    let total = 0;
+    for (const p of PRODUTOS) {
+      total += (carrinho[p.id] || 0) * p.preco;
+    }
+    document.getElementById("total-pedido").textContent = formatBRL(total);
+    return total;
+  }
+
+  function toggleEndereco() {
+    const tipo = document.getElementById("tipo-entrega").value;
+    document.getElementById("campo-endereco").classList.toggle("d-none", tipo !== "Entrega");
+  }
+
+  function limparEncomenda() {
+    for (const p of PRODUTOS) {
+      carrinho[p.id] = 0;
+      const elQtd = document.getElementById("qtd-" + p.id);
+      if (elQtd) elQtd.textContent = "0";
+    }
+    document.getElementById("cliente-nome").value = "";
+    document.getElementById("tipo-entrega").value = "Retirar no local";
+    document.getElementById("cliente-endereco").value = "";
+    toggleEndereco();
+    document.getElementById("horario-retirada").value = "11h30 às 12h";
+    document.getElementById("forma-pagamento").value = "Pix";
+    document.getElementById("observacao").value = "";
+    atualizarTotal();
+  }
+
+  async function enviarWhatsApp() {
+    const itensEscolhidos = PRODUTOS.filter(p => (carrinho[p.id] || 0) > 0);
+    if (itensEscolhidos.length === 0) {
+      alert("Toque no + para escolher pelo menos um item antes de enviar!");
+      return;
+    }
+
+    const btn = document.getElementById("btn-enviar-whatsapp");
+    const alerta = document.getElementById("alerta-pedido-enviado");
+    btn.disabled = true;
+
+    const nome = document.getElementById("cliente-nome").value.trim() || "Cliente";
+    const tipo = document.getElementById("tipo-entrega").value;
+    const endereco = document.getElementById("cliente-endereco").value.trim();
+    const horario = document.getElementById("horario-retirada").value;
+    const pgto = document.getElementById("forma-pagamento").value;
+    const obs = document.getElementById("observacao").value.trim();
+    const total = atualizarTotal();
+    const resumoItens = itensEscolhidos.map(p => `${carrinho[p.id]}x ${p.nome}`).join(", ");
+
+    try {
+      const resp = await fetch("/api/encomenda", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cliente: nome,
+          modalidade: tipo,
+          endereco: endereco,
+          horario: horario,
+          forma_pagamento: pgto,
+          observacao: obs,
+          resumo_itens: resumoItens,
+          total: total
+        })
+      });
+      if (!resp.ok) {
+        console.warn("Falha ao registrar encomenda no servidor:", resp.status);
+      }
+    } catch (e) {
+      console.error("Erro ao enviar encomenda:", e);
+    } finally {
+      btn.disabled = false;
+    }
+
+    let linhas = [
+      `Olá, Vladimir! Gostaria de encomendar para domingo:`,
+      ``
+    ];
+    for (const p of itensEscolhidos) {
+      const qtd = carrinho[p.id];
+      const sub = qtd * p.preco;
+      linhas.push(`• ${qtd}x ${p.nome} (${formatBRL(sub)})`);
+    }
+    linhas.push(``);
+    linhas.push(`*Total:* ${formatBRL(total)}`);
+    linhas.push(`*Cliente:* ${nome}`);
+    linhas.push(`*Modalidade:* ${tipo}`);
+    if (tipo === "Entrega" && endereco) {
+      linhas.push(`*Endereço:* ${endereco}`);
+    }
+    linhas.push(`*Horário:* ${horario}`);
+    linhas.push(`*Pagamento:* ${pgto}`);
+    if (obs) {
+      linhas.push(`*Obs:* ${obs}`);
+    }
+
+    const texto = encodeURIComponent(linhas.join("\n"));
+    window.open(`https://wa.me/${WHATSAPP}?text=${texto}`, "_blank");
+
+    limparEncomenda();
+    alerta.classList.remove("d-none");
+    alerta.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function copiarDivulgacao() {
+    const msg = `🍗 *Frango Assado do Vladimir* todo domingo na máquina de frango!\nPeça aqui pelo link: ${window.location.href}\nOu fale direto no WhatsApp: (31) 99785-2075`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(msg).then(() => {
+        alert("Mensagem de divulgação copiada! É só colar no WhatsApp ou Status.");
+      });
+    } else {
+      prompt("Copie a mensagem abaixo:", msg);
+    }
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Acesso ao Caixa — Vladimir{% endblock %}
+
+{% block content %}
+  <div class="card card-app p-4 text-center mt-2">
+    <h2 class="h5 fw-bold mb-1">🔐 Acesso do Vladimir</h2>
+    <p class="text-muted small mb-4">Digite seu PIN rápido de 4 dígitos</p>
+
+    <form method="POST">
+      <input type="password" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+             class="form-control form-control-lg text-center fw-bold mb-3"
+             style="font-size: 1.8rem; letter-spacing: 10px;"
+             placeholder="••••" required autofocus>
+      <button type="submit" class="btn btn-danger btn-touch w-100">
+        Entrar no Caixa
+      </button>
+    </form>
+  </div>
+{% endblock %}

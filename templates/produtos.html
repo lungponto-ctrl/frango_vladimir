@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Produtos & Fotos — Vladimir{% endblock %}
+
+{% block content %}
+  <!-- ADICIONAR NOVO PRODUTO -->
+  <form method="POST" action="{{ url_for('novo_produto') }}" enctype="multipart/form-data" class="card card-app p-3 mb-3">
+    <h2 class="h6 fw-bold mb-2">➕ Novo Produto no Cardápio</h2>
+    <div class="mb-2">
+      <input type="text" name="nome" class="form-control" placeholder="Nome (ex.: Costela Assada)" required>
+    </div>
+    <div class="row g-2 mb-2">
+      <div class="col-5">
+        <input type="text" name="preco" inputmode="decimal" class="form-control" placeholder="Preço R$" required>
+      </div>
+      <div class="col-7">
+        <input type="text" name="descricao" class="form-control" placeholder="Descrição curta">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label small fw-semibold mb-1">Foto (câmera ou galeria)</label>
+      <input type="file" name="foto" accept="image/*" capture="environment" class="form-control">
+    </div>
+    <button type="submit" class="btn btn-danger btn-touch w-100">Salvar Novo Produto</button>
+  </form>
+
+  <!-- LISTA DE PRODUTOS PARA EDITAR PREÇO, FOTO E DISPONIBILIDADE -->
+  <div class="d-flex flex-column gap-3">
+    {% for p in produtos %}
+      <div class="card card-app p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold fs-6">{{ p.nome }}</span>
+          <form method="POST" action="{{ url_for('alternar_disponibilidade', prod_id=p.id) }}">
+            {% if p.disponivel %}
+              <button type="submit" class="btn btn-sm btn-success rounded-pill fw-bold px-3">
+                Disponível (Tocar p/ Esgotar)
+              </button>
+            {% else %}
+              <button type="submit" class="btn btn-sm btn-danger rounded-pill fw-bold px-3">
+                Esgotado (Tocar p/ Ativar)
+              </button>
+            {% endif %}
+          </form>
+        </div>
+
+        <form method="POST" action="{{ url_for('editar_produto', prod_id=p.id) }}" enctype="multipart/form-data">
+          <div class="d-flex gap-3 align-items-center mb-2">
+            {% if p.foto %}
+              <img src="{{ url_for('static', filename=p.foto) }}" alt="{{ p.nome }}"
+                   style="width: 68px; height: 68px; object-fit: cover; border-radius: 10px; flex-shrink: 0;">
+            {% endif %}
+            <div class="flex-grow-1">
+              <label class="form-label small mb-0 fw-semibold">Nome</label>
+              <input type="text" name="nome" value="{{ p.nome }}" class="form-control form-control-sm mb-1" required>
+              <label class="form-label small mb-0 fw-semibold">Preço (R$)</label>
+              <input type="text" name="preco" inputmode="decimal"
+                     value="{{ '%.2f'|format(p.preco)|replace('.', ',') }}"
+                     class="form-control form-control-sm fw-bold" required>
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small mb-0 fw-semibold">Descrição</label>
+            <input type="text" name="descricao" value="{{ p.descricao }}" class="form-control form-control-sm">
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small mb-0 fw-semibold">Trocar foto pelo celular</label>
+            <input type="file" name="foto" accept="image/*" capture="environment" class="form-control form-control-sm">
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm fw-bold flex-grow-1 py-2 rounded-3">
+              💾 Salvar Alterações
+            </button>
+          </div>
+        </form>
+
+        <form method="POST" action="{{ url_for('excluir_produto', prod_id=p.id) }}" class="mt-2"
+              onsubmit="return confirm('Remover este produto do cardápio?');">
+          <button type="submit" class="btn btn-link text-danger btn-sm p-0 text-decoration-none">
+            Excluir produto
+          </button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

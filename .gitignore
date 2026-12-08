@@ -1,0 +1,15 @@
+# Ambiente virtual e cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Banco de dados local e arquivos do IDE
+instance/*.db
+instance/*.db-journal
+.idea/
+
+# Fotos enviadas localmente durante testes (opcional: comente se quiser manter alguma foto base)
+static/uploads/*
+!static/uploads/.gitkeep
